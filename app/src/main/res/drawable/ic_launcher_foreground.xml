@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome bin + leaf silhouette for Material You themed launcher icons -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M45,30h18c1.7,0 3,1.3 3,3v2h7c2.2,0 4,1.8 4,4v2H31v-2c0,-2.2 1.8,-4 4,-4h7v-2C42,31.3 43.3,30 45,30zM45,33v2h18v-2H45z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,44h40l-3.8,31.5c-0.4,3.1 -3,5.5 -6.2,5.5H44c-3.2,0 -5.8,-2.4 -6.2,-5.5L34,44z" />
+</vector>
