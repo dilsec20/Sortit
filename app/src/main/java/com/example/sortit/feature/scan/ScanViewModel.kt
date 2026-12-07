@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.sortit.BuildConfig
 import com.example.sortit.core.model.ScanSource
 import com.example.sortit.core.util.SortItLogger
 import com.example.sortit.data.repository.WasteRepository
@@ -24,7 +25,8 @@ data class ScanUiState(
     val isCameraActive: Boolean = false,
     val isAnalyzing: Boolean = false,
     val statusText: String = "Place one waste item in the frame",
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val isGeminiAiEnabled: Boolean = BuildConfig.GEMINI_API_KEY.isNotBlank()
 )
 
 sealed interface ScanEvent {
@@ -43,6 +45,18 @@ class ScanViewModel(
     val events: SharedFlow<ScanEvent> = _events.asSharedFlow()
 
     private var activeJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            wasteRepository.preferencesFlow.collect { prefs ->
+                _uiState.update {
+                    it.copy(
+                        isGeminiAiEnabled = BuildConfig.GEMINI_API_KEY.isNotBlank() && !prefs.onDeviceOnlyMode
+                    )
+                }
+            }
+        }
+    }
 
     fun setCameraActive(active: Boolean) {
         _uiState.update { it.copy(isCameraActive = active, errorMessage = null) }

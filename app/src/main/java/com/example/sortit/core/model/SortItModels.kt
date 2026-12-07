@@ -130,7 +130,7 @@ data class UserPreferences(
     val selectedCampusId: String = "main_campus",
     val language: String = "English",
     val keepLocalHistory: Boolean = true,
-    val onDeviceOnlyMode: Boolean = true,
+    val onDeviceOnlyMode: Boolean = false,
     val hasSeenPrivacyNotice: Boolean = false
 )
 

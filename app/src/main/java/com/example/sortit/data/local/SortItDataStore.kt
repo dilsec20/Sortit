@@ -30,7 +30,7 @@ class SortItDataStore(private val context: Context) {
             selectedCampusId = prefs[Keys.SELECTED_CAMPUS_ID] ?: "main_campus",
             language = prefs[Keys.LANGUAGE] ?: "English",
             keepLocalHistory = prefs[Keys.KEEP_LOCAL_HISTORY] ?: true,
-            onDeviceOnlyMode = prefs[Keys.ON_DEVICE_ONLY_MODE] ?: true,
+            onDeviceOnlyMode = prefs[Keys.ON_DEVICE_ONLY_MODE] ?: false,
             hasSeenPrivacyNotice = prefs[Keys.HAS_SEEN_PRIVACY_NOTICE] ?: false
         )
     }

@@ -377,7 +377,11 @@ fun ScanScreen(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Photos are used only for classification on this device.",
+                    text = if (state.isGeminiAiEnabled) {
+                        "Photos are sent to Gemini AI for waste identification; disable in Settings for on-device only."
+                    } else {
+                        "Photos are analyzed on-device and not uploaded."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

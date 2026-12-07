@@ -2,6 +2,8 @@ package com.example.sortit
 
 import android.app.Application
 import android.content.Context
+import com.example.sortit.core.classifier.GeminiWasteClassifier
+import com.example.sortit.core.classifier.HybridWasteClassifier
 import com.example.sortit.core.classifier.OnDeviceWasteClassifier
 import com.example.sortit.core.classifier.WasteClassifier
 import com.example.sortit.core.util.SortItLogger
@@ -18,7 +20,10 @@ class AppContainer(context: Context) {
     private val appContext: Context = context.applicationContext
     private val database: SortItDatabase = SortItDatabase.getInstance(appContext)
     private val dataStore: SortItDataStore = SortItDataStore(appContext)
-    private val classifier: WasteClassifier = OnDeviceWasteClassifier()
+    private val classifier: WasteClassifier = HybridWasteClassifier(
+        geminiClassifier = GeminiWasteClassifier(apiKey = BuildConfig.GEMINI_API_KEY),
+        onDeviceFallback = OnDeviceWasteClassifier()
+    )
 
     val wasteRepository: WasteRepository = WasteRepository(
         database = database,

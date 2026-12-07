@@ -27,7 +27,8 @@ data class CampusMapUiState(
     val isLocating: Boolean = false,
     val selectedCategory: WasteCategory? = null,
     val bins: List<NearbyBinUi> = emptyList(),
-    val showGoogleMap: Boolean = false
+    val showGoogleMap: Boolean = true,
+    val selectedBinId: String? = null
 )
 
 class CampusMapViewModel(
@@ -39,7 +40,8 @@ class CampusMapViewModel(
     private val isLocatingFlow = MutableStateFlow(false)
     private val studentLocationFlow = MutableStateFlow<StudentLocation?>(null)
     private val selectedCategoryFlow = MutableStateFlow<WasteCategory?>(null)
-    private val showGoogleMapFlow = MutableStateFlow(false)
+    private val showGoogleMapFlow = MutableStateFlow(true)
+    private val selectedBinIdFlow = MutableStateFlow<String?>(null)
 
     private var locationUpdatesJob: Job? = null
 
@@ -52,9 +54,9 @@ class CampusMapViewModel(
             isLocatingFlow,
             studentLocationFlow,
             selectedCategoryFlow,
-            showGoogleMapFlow
-        ) { hasPerm, locating, loc, category, googleMap ->
-            LocationControls(hasPerm, locating, loc, category, googleMap)
+            combine(showGoogleMapFlow, selectedBinIdFlow) { googleMap, binId -> googleMap to binId }
+        ) { hasPerm, locating, loc, category, mapAndBin ->
+            LocationControls(hasPerm, locating, loc, category, mapAndBin.first, mapAndBin.second)
         }
     ) { prefs, zones, allBins, controls ->
         val activeCampus = zones.firstOrNull { it.id == prefs.selectedCampusId } ?: zones.firstOrNull()
@@ -82,7 +84,8 @@ class CampusMapViewModel(
             isLocating = controls.isLocating,
             selectedCategory = controls.selectedCategory,
             bins = filteredBins,
-            showGoogleMap = controls.showGoogleMap
+            showGoogleMap = controls.showGoogleMap,
+            selectedBinId = controls.selectedBinId
         )
     }.stateIn(
         scope = viewModelScope,
@@ -136,12 +139,17 @@ class CampusMapViewModel(
         showGoogleMapFlow.value = useGoogleMap
     }
 
+    fun focusBin(binId: String) {
+        selectedBinIdFlow.value = binId
+    }
+
     private data class LocationControls(
         val hasPermission: Boolean,
         val isLocating: Boolean,
         val location: StudentLocation?,
         val selectedCategory: WasteCategory?,
-        val showGoogleMap: Boolean
+        val showGoogleMap: Boolean,
+        val selectedBinId: String?
     )
 
     class Factory(

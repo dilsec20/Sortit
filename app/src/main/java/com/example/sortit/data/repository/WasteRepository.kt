@@ -106,7 +106,8 @@ class WasteRepository(
         val result: ClassificationResult = classifier.classify(
             bitmap = bitmap,
             itemHint = itemHint,
-            campusRuleNote = campusRuleNote
+            campusRuleNote = campusRuleNote,
+            allowRemoteAi = !prefs.onDeviceOnlyMode
         )
 
         val record = ScanRecord(

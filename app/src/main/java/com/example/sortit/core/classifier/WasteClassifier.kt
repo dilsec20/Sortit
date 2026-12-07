@@ -20,7 +20,8 @@ interface WasteClassifier {
     suspend fun classify(
         bitmap: Bitmap?,
         itemHint: String? = null,
-        campusRuleNote: String = ""
+        campusRuleNote: String = "",
+        allowRemoteAi: Boolean = true
     ): ClassificationResult
 }
 
@@ -35,7 +36,8 @@ class OnDeviceWasteClassifier(
     override suspend fun classify(
         bitmap: Bitmap?,
         itemHint: String?,
-        campusRuleNote: String
+        campusRuleNote: String,
+        allowRemoteAi: Boolean
     ): ClassificationResult = withContext(defaultDispatcher) {
         SortItLogger.d(TAG, "Starting classification (hasBitmap=${bitmap != null}, hint=$itemHint)")
 

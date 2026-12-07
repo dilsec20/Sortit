@@ -74,18 +74,19 @@ Designed from the **SortIt Project Presentation** and mapped to **CSE226: Androi
 
 ## 3. Internal APIs & Module Contracts
 
-### `WasteClassifier` (`core/classifier/WasteClassifier.kt`)
+### `WasteClassifier` (`core/classifier/WasteClassifier.kt` & `core/classifier/GeminiWasteClassifier.kt`)
 ```kotlin
 interface WasteClassifier {
     suspend fun classify(
         bitmap: Bitmap?,
         itemHint: String? = null,
-        campusRuleNote: String = ""
+        campusRuleNote: String = "",
+        allowRemoteAi: Boolean = true
     ): ClassificationResult
 }
 ```
-- **Current implementation (`OnDeviceWasteClassifier`)**: Works 100% offline with no API key required. Uses keyword matching for known hints/samples and HSV color + brightness heuristics for captured/gallery bitmaps, returning `ConfidenceLevel.LOW` when visual cues are ambiguous.
-- **How to upgrade to a real AI API (e.g., Gemini Vision API or TFLite)**: Implement `WasteClassifier` in a new class (e.g., `GeminiWasteClassifier` or `TfliteWasteClassifier`) and swap it inside `AppContainer` (`SortItApplication.kt`) without modifying any ViewModel or Compose screen.
+- **`HybridWasteClassifier` (active in `AppContainer`)**: Routes real camera and gallery photos to `GeminiWasteClassifier` (`gemini-3-flash-preview` with `gemini-3.1-flash-lite-preview` fallback over `generativelanguage.googleapis.com`) when `GEMINI_API_KEY` is configured and *On-device classification only* is disabled in Settings.
+- **`OnDeviceWasteClassifier`**: Runs 100% offline for sample checks, offline fallback, and when *On-device classification only* is enabled in Settings, returning `ConfidenceLevel.LOW` when visual cues are ambiguous.
 
 ### `WasteRepository` (`data/repository/WasteRepository.kt`)
 - Exposed Streams (`Flow`): `preferencesFlow`, `scanHistoryFlow`, `latestScanFlow`, `campusZonesFlow`, `allBinsFlow`, `feedbackReportsFlow`, `observeScanById(id)`, `observeGuideItems(query)`, `observeBinsForCampus(campusId)`.
@@ -100,12 +101,13 @@ interface WasteClassifier {
 
 ## 4. Configuration, Build & Test Commands
 
-### Optional Google Maps API Key
-`app/src/main/res/values/strings.xml` currently uses a placeholder:
-```xml
-<string name="google_maps_key">YOUR_GOOGLE_MAPS_API_KEY</string>
+### API Keys (`local.properties`, gitignored)
+`app/build.gradle.kts` reads `GEMINI_API_KEY` (injected into `BuildConfig.GEMINI_API_KEY`) and `MAPS_API_KEY` (injected as `@string/google_maps_key` for `AndroidManifest.xml`) from `local.properties`:
+```properties
+GEMINI_API_KEY=your_gemini_api_key
+MAPS_API_KEY=your_google_maps_api_key
 ```
-The **Campus Radar** map works offline without a key. To load live Google Maps tiles in the **Google Maps** tab, replace `YOUR_GOOGLE_MAPS_API_KEY` with a valid Maps SDK for Android key.
+`local.properties` is excluded by `.gitignore` so API keys are not committed to GitHub. The **Campus Radar** map and sample/on-device checks continue to work offline even without network access.
 
 ### Gradle Commands (Windows PowerShell)
 ```powershell

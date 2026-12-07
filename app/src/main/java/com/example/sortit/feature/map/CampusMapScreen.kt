@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +61,8 @@ import com.example.sortit.data.repository.StudentLocation
 import com.example.sortit.ui.components.CategoryBadge
 import com.example.sortit.ui.components.SortItTopBar
 import com.example.sortit.ui.theme.colors
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap
@@ -181,22 +184,22 @@ fun CampusMapScreen(
                 }
             }
 
-            // Toggle between Offline Campus Radar Map & Google Maps Compose
+            // Toggle between Google Maps Compose & Offline Campus Radar Map
             item {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     SegmentedButton(
-                        selected = !state.showGoogleMap,
-                        onClick = { viewModel.toggleMapMode(false) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                    ) {
-                        Text("Campus Radar")
-                    }
-                    SegmentedButton(
                         selected = state.showGoogleMap,
                         onClick = { viewModel.toggleMapMode(true) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
                     ) {
                         Text("Google Maps")
+                    }
+                    SegmentedButton(
+                        selected = !state.showGoogleMap,
+                        onClick = { viewModel.toggleMapMode(false) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+                    ) {
+                        Text("Campus Radar")
                     }
                 }
             }
@@ -206,7 +209,7 @@ fun CampusMapScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(220.dp)
+                        .height(240.dp)
                         .clip(RoundedCornerShape(20.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
                 ) {
@@ -214,6 +217,7 @@ fun CampusMapScreen(
                         GoogleMapsBinView(
                             bins = state.bins,
                             studentLocation = state.studentLocation,
+                            selectedBinId = state.selectedBinId,
                             hasLocationPermission = state.hasLocationPermission,
                             fallbackCenter = LatLng(
                                 state.activeCampus?.centerLat ?: 31.2554,
@@ -281,7 +285,9 @@ fun CampusMapScreen(
             items(state.bins, key = { it.bin.id }) { item ->
                 OutlinedCard(
                     shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { viewModel.focusBin(item.bin.id) }
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Row(
@@ -335,12 +341,27 @@ fun CampusMapScreen(
 private fun GoogleMapsBinView(
     bins: List<NearbyBinUi>,
     studentLocation: StudentLocation?,
+    selectedBinId: String?,
     hasLocationPermission: Boolean,
     fallbackCenter: LatLng
 ) {
-    val target = studentLocation?.let { LatLng(it.latitude, it.longitude) } ?: fallbackCenter
+    val selectedBinLatLng = selectedBinId?.let { id ->
+        bins.firstOrNull { it.bin.id == id }?.let {
+            LatLng(it.bin.latitude, it.bin.longitude)
+        }
+    }
+    val target = selectedBinLatLng
+        ?: studentLocation?.let { LatLng(it.latitude, it.longitude) }
+        ?: fallbackCenter
     val cameraState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(target, 16.5f)
+    }
+
+    LaunchedEffect(target) {
+        cameraState.animate(
+            update = CameraUpdateFactory.newLatLngZoom(target, 17f),
+            durationMs = 500
+        )
     }
 
     GoogleMap(
@@ -349,10 +370,17 @@ private fun GoogleMapsBinView(
         properties = MapProperties(isMyLocationEnabled = hasLocationPermission)
     ) {
         bins.forEach { nearby ->
+            val hue = when (nearby.bin.acceptedCategories.firstOrNull()) {
+                WasteCategory.WET -> BitmapDescriptorFactory.HUE_GREEN
+                WasteCategory.RECYCLABLE -> BitmapDescriptorFactory.HUE_AZURE
+                WasteCategory.HAZARDOUS -> BitmapDescriptorFactory.HUE_RED
+                WasteCategory.DRY, null -> BitmapDescriptorFactory.HUE_ORANGE
+            }
             Marker(
                 state = MarkerState(position = LatLng(nearby.bin.latitude, nearby.bin.longitude)),
                 title = nearby.bin.buildingName,
-                snippet = nearby.bin.acceptedCategories.joinToString { it.shortLabel }
+                snippet = nearby.bin.acceptedCategories.joinToString { it.shortLabel },
+                icon = BitmapDescriptorFactory.defaultMarker(hue)
             )
         }
     }
